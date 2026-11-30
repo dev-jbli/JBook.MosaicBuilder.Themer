@@ -1,4 +1,4 @@
-# JBook.MosaicThemer
+# JBook.MosaicBuilder.Themer
 
 A modular WordPress plugin that enhances the **MosaicBuilder Editor UI**, starting with a Core Framework–inspired **Color Variable Generator** directly inside Mosaic's **Style variables** panel.
 
@@ -27,17 +27,17 @@ A modular WordPress plugin that enhances the **MosaicBuilder Editor UI**, starti
   - Live-updating stylesheet with **Full CSS / Vars Only** and **Readable / Minified** toggles, variable/rule/byte metadata, **Copy CSS**, and **Download `.css`** (`core-colors.css` / `core-colors.min.css`).
 - **Live MosaicBuilder Sync & Opt-in Frontend CSS**:
   - Clicking **Generate Variables** automatically creates/updates Mosaic `CollectionGroup`s, `CollectionVariable`s (updating matching custom properties in place by default), and optionally a Mosaic `Dark` collection mode.
-  - Persists configuration via WordPress REST API (`/wp-json/jbook-mosaic-themer/v1/color-config`) with an opt-in toggle (off by default) to enqueue the generated dark-mode/utility CSS on the frontend.
+  - Persists configuration via WordPress REST API (`/wp-json/jbook-mosaicbuilder-themer/v1/color-config`) with an opt-in toggle (off by default) to enqueue the generated dark-mode/utility CSS on the frontend.
 
 ## Installation in WordPress
 
 Copy or symlink this folder into your WordPress plugins directory (excluding `node_modules` if packaging a zip):
 
 ```bash
-ln -s /path/to/jbook-mosaic-themer /path/to/wp-content/plugins/jbook-mosaic-themer
+ln -s /path/to/jbook-mosaicbuilder-themer /path/to/wp-content/plugins/jbook-mosaicbuilder-themer
 ```
 
-Activate **JBook.MosaicThemer** in **WP Admin → Plugins** (requires **Mosaic Pro** to be active).
+Activate **JBook.MosaicBuilder.Themer** in **WP Admin → Plugins** (requires **Mosaic Pro** to be active).
 
 ## Development & Verification
 

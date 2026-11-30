@@ -1,6 +1,6 @@
 import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import type { MosaicThemerFeature } from '../registry';
+import type { MosaicBuilderThemerFeature } from '../registry';
 import { isColorCollectionActive } from './bridge/mosaicBridge';
 import { ColorGeneratorDialog } from './components/ColorGeneratorDialog';
 import './styles/color-generator.css';
@@ -8,7 +8,7 @@ import './styles/color-generator.css';
 const ADD_CONTAINER_SELECTOR =
   '.M--root_sidebar__collection_variables_add_variable_button_container';
 const TRIGGER_ATTR = 'data-jmt-color-generator-trigger';
-const PORTAL_ID = 'jbook-mosaic-themer-color-dialog-root';
+const PORTAL_ID = 'jbook-mosaicbuilder-themer-color-dialog-root';
 
 /**
  * SVG icon representing color palette / color variable generator.
@@ -69,7 +69,7 @@ class DialogErrorBoundary extends React.Component<
   }
 }
 
-export const colorGeneratorFeature: MosaicThemerFeature = {
+export const colorGeneratorFeature: MosaicBuilderThemerFeature = {
   id: 'color-generator',
   title: 'Color Variable Generator',
   mount() {
@@ -134,7 +134,7 @@ export const colorGeneratorFeature: MosaicThemerFeature = {
           button.type = 'button';
           button.setAttribute(TRIGGER_ATTR, 'true');
           button.className = 'jmt-color-gen-trigger';
-          button.title = 'Color Variable Generator (JBook.MosaicThemer)';
+          button.title = 'Color Variable Generator (JBook.MosaicBuilder.Themer)';
           button.setAttribute('aria-label', 'Open Color Variable Generator');
           button.innerHTML = COLOR_GENERATOR_ICON_SVG;
 

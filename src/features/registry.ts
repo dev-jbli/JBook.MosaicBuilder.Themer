@@ -1,23 +1,23 @@
 /**
- * Extensible feature registry for JBook.MosaicThemer.
+ * Extensible feature registry for JBook.MosaicBuilder.Themer.
  * Future MosaicBuilder Editor UI enhancements register here cleanly.
  */
-export interface MosaicThemerFeature {
+export interface MosaicBuilderThemerFeature {
   id: string;
   title: string;
   mount: () => () => void;
 }
 
 class FeatureRegistry {
-  private features = new Map<string, MosaicThemerFeature>();
+  private features = new Map<string, MosaicBuilderThemerFeature>();
   private cleanups: Array<() => void> = [];
 
-  register(feature: MosaicThemerFeature): void {
+  register(feature: MosaicBuilderThemerFeature): void {
     this.features.set(feature.id, feature);
   }
 
   mountAll(): void {
-    const enabledFromWp = window.jbookMosaicThemerConfig?.modules;
+    const enabledFromWp = window.jbookMosaicBuilderThemerConfig?.modules;
     const enabledSet = enabledFromWp
       ? new Set(enabledFromWp.filter((m: { enabled: boolean }) => m.enabled).map((m: { id: string }) => m.id))
       : null;

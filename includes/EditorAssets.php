@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace JBook\MosaicThemer;
+namespace JBook\MosaicBuilder\Themer;
 
 if (!defined('ABSPATH')) {
     exit;
 }
 
 /**
- * Enqueues JBook.MosaicThemer editor UI assets inside the MosaicBuilder Editor screen.
+ * Enqueues JBook.MosaicBuilder.Themer editor UI assets inside the MosaicBuilder Editor screen.
  */
 final class EditorAssets
 {
-    public const SCRIPT_HANDLE = 'jbook-mosaic-themer-editor';
-    public const STYLE_HANDLE  = 'jbook-mosaic-themer-editor-css';
+    public const SCRIPT_HANDLE = 'jbook-mosaicbuilder-themer-editor';
+    public const STYLE_HANDLE  = 'jbook-mosaicbuilder-themer-editor-css';
 
     private RestApi $restApi;
 
@@ -39,20 +39,20 @@ final class EditorAssets
 
     public function enqueueEditorAssets(): void
     {
-        $jsFile  = JBOOK_MOSAIC_THEMER_DIR . 'build/editor.js';
-        $cssFile = JBOOK_MOSAIC_THEMER_DIR . 'build/editor.css';
+        $jsFile  = JBOOK_MOSAICBUILDER_THEMER_DIR . 'build/editor.js';
+        $cssFile = JBOOK_MOSAICBUILDER_THEMER_DIR . 'build/editor.css';
 
         if (!file_exists($jsFile)) {
             return;
         }
 
         $jsVer  = (string) filemtime($jsFile);
-        $cssVer = file_exists($cssFile) ? (string) filemtime($cssFile) : JBOOK_MOSAIC_THEMER_VERSION;
+        $cssVer = file_exists($cssFile) ? (string) filemtime($cssFile) : JBOOK_MOSAICBUILDER_THEMER_VERSION;
 
         if (file_exists($cssFile)) {
             wp_enqueue_style(
                 self::STYLE_HANDLE,
-                JBOOK_MOSAIC_THEMER_URL . 'build/editor.css',
+                JBOOK_MOSAICBUILDER_THEMER_URL . 'build/editor.css',
                 [],
                 $cssVer
             );
@@ -60,7 +60,7 @@ final class EditorAssets
 
         wp_enqueue_script(
             self::SCRIPT_HANDLE,
-            JBOOK_MOSAIC_THEMER_URL . 'build/editor.js',
+            JBOOK_MOSAICBUILDER_THEMER_URL . 'build/editor.js',
             [],
             $jsVer,
             true
@@ -68,9 +68,9 @@ final class EditorAssets
 
         wp_localize_script(
             self::SCRIPT_HANDLE,
-            'jbookMosaicThemerConfig',
+            'jbookMosaicBuilderThemerConfig',
             [
-                'version'            => JBOOK_MOSAIC_THEMER_VERSION,
+                'version'            => JBOOK_MOSAICBUILDER_THEMER_VERSION,
                 'restUrl'            => esc_url_raw(rest_url(RestApi::NAMESPACE . '/color-config')),
                 'nonce'              => wp_create_nonce('wp_rest'),
                 'modules'            => array_values($this->modules),

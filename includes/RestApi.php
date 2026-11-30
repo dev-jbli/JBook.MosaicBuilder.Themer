@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace JBook\MosaicThemer;
+namespace JBook\MosaicBuilder\Themer;
 
 use WP_Error;
 use WP_REST_Request;
@@ -18,10 +18,10 @@ if (!defined('ABSPATH')) {
  */
 final class RestApi
 {
-    public const NAMESPACE          = 'jbook-mosaic-themer/v1';
-    public const OPTION_CONFIG      = 'jbook_mosaic_themer_color_config';
-    public const OPTION_CSS         = 'jbook_mosaic_themer_color_css';
-    public const OPTION_ENQUEUE_CSS = 'jbook_mosaic_themer_enqueue_frontend_css';
+    public const NAMESPACE          = 'jbook-mosaicbuilder-themer/v1';
+    public const OPTION_CONFIG      = 'jbook_mosaicbuilder_themer_color_config';
+    public const OPTION_CSS         = 'jbook_mosaicbuilder_themer_color_css';
+    public const OPTION_ENQUEUE_CSS = 'jbook_mosaicbuilder_themer_enqueue_frontend_css';
 
     public function register(): void
     {
@@ -58,8 +58,8 @@ final class RestApi
         }
 
         return new WP_Error(
-            'jbook_mosaic_themer_forbidden',
-            __('You do not have permission to configure Mosaic Themer color variables.', 'jbook-mosaic-themer'),
+            'jbook_mosaicbuilder_themer_forbidden',
+            __('You do not have permission to configure MosaicBuilder Themer color variables.', 'jbook-mosaicbuilder-themer'),
             ['status' => 403]
         );
     }
@@ -90,7 +90,7 @@ final class RestApi
         $params = $request->get_json_params();
         if (!is_array($params)) {
             return new WP_REST_Response(
-                ['message' => __('Invalid JSON payload.', 'jbook-mosaic-themer')],
+                ['message' => __('Invalid JSON payload.', 'jbook-mosaicbuilder-themer')],
                 400
             );
         }

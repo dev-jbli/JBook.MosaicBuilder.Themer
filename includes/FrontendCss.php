@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace JBook\MosaicThemer;
+namespace JBook\MosaicBuilder\Themer;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -14,7 +14,7 @@ if (!defined('ABSPATH')) {
  */
 final class FrontendCss
 {
-    public const STYLE_HANDLE = 'jbook-mosaic-themer-colors';
+    public const STYLE_HANDLE = 'jbook-mosaicbuilder-themer-colors';
 
     private RestApi $restApi;
 
@@ -41,7 +41,7 @@ final class FrontendCss
             return;
         }
 
-        wp_register_style(self::STYLE_HANDLE, false, [], JBOOK_MOSAIC_THEMER_VERSION);
+        wp_register_style(self::STYLE_HANDLE, false, [], JBOOK_MOSAICBUILDER_THEMER_VERSION);
         wp_enqueue_style(self::STYLE_HANDLE);
         wp_add_inline_style(self::STYLE_HANDLE, $css);
     }

@@ -42,7 +42,7 @@ interface ColorGeneratorDialogProps {
 }
 
 const SHOW_GENERATED_CSS_CARD = false;
-const DIALOG_SIZE_STORAGE_KEY = 'jbook_mosaic_themer_dialog_size_v1';
+const DIALOG_SIZE_STORAGE_KEY = 'jbook_mosaicbuilder_themer_dialog_size_v1';
 const MIN_DIALOG_WIDTH = 640;
 const MIN_DIALOG_HEIGHT = 420;
 
@@ -723,7 +723,7 @@ export const ColorGeneratorDialog: React.FC<ColorGeneratorDialogProps> = ({ open
                 Color Variable Generator
               </h2>
               <span className="jmt-dialog-subtitle">
-                JBook.MosaicThemer · Core Framework Color System
+                JBook.MosaicBuilder.Themer · Core Framework Color System
               </span>
             </div>
           </div>

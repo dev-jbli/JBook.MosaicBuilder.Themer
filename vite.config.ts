@@ -17,7 +17,7 @@ export default defineConfig(({ command }) => ({
     cssCodeSplit: false,
     lib: {
       entry: path.resolve(__dirname, 'src/main.tsx'),
-      name: 'JBookMosaicThemer',
+      name: 'JBookMosaicBuilderThemer',
       formats: ['iife'],
       fileName: () => 'editor.js',
     },

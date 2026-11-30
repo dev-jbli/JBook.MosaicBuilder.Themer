@@ -1,8 +1,8 @@
 {
-  "name": "jbook-mosaic-themer",
-  "version": "1.0.0",
+  "name": "jbook-mosaicbuilder-themer",
+  "version": "0.1.0",
   "private": true,
-  "description": "JBook.MosaicThemer — MosaicBuilder Editor UI enhancements (Color Variable Generator)",
+  "description": "JBook.MosaicBuilder.Themer — MosaicBuilder Editor UI enhancements.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "verify": "npm run typecheck && npm test && npm run build"
+    "verify": "npm run typecheck && npm test && npm run build",
+    "save": "node scripts/save.mjs",
+    "release": "node scripts/release.mjs"
   },
   "dependencies": {
     "react": "^19.0.0",

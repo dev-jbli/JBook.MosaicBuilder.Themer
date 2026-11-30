@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace JBook\MosaicThemer;
+namespace JBook\MosaicBuilder\Themer;
 
 use Closure;
 
@@ -18,8 +18,8 @@ final class SettingsPage
 {
     public const PAGE_SLUG                      = 'jbook';
     public const OPTION_GROUP                   = 'jbook_settings';
-    public const OPTION_THEMER_ENABLED          = 'jbook_mosaic_themer_enabled';
-    public const OPTION_BREAKPOINT_ICONS_ENABLED = 'jbook_mosaic_breakpoint_icons_enabled';
+    public const OPTION_THEMER_ENABLED          = 'jbook_mosaicbuilder_themer_enabled';
+    public const OPTION_BREAKPOINT_ICONS_ENABLED = 'jbook_mosaicbuilder_themer_breakpoint_icons_enabled';
     public const SECTION_FEATURES               = 'jbook_features_section';
 
     private ?string $hookSuffix = null;
@@ -35,7 +35,7 @@ final class SettingsPage
         add_action('admin_menu', [$this, 'addMenuPage']);
         add_action('admin_init', [$this, 'registerSettings']);
         add_action('admin_enqueue_scripts', [$this, 'enqueueAdminStyles']);
-        add_filter('plugin_action_links_' . plugin_basename(JBOOK_MOSAIC_THEMER_FILE), [$this, 'addPluginActionLinks']);
+        add_filter('plugin_action_links_' . plugin_basename(JBOOK_MOSAICBUILDER_THEMER_FILE), [$this, 'addPluginActionLinks']);
     }
 
     public function isThemerEnabled(): bool
@@ -65,8 +65,8 @@ final class SettingsPage
         // Register under 'options.php' so the page is routed and titled properly without appearing in the Settings menu.
         $hookSuffix = add_submenu_page(
             'options.php',
-            __('JBook', 'jbook-mosaic-themer'),
-            __('JBook', 'jbook-mosaic-themer'),
+            __('JBook', 'jbook-mosaicbuilder-themer'),
+            __('JBook', 'jbook-mosaicbuilder-themer'),
             'manage_options',
             self::PAGE_SLUG,
             [$this, 'renderPage']
@@ -101,14 +101,14 @@ final class SettingsPage
 
         add_settings_section(
             self::SECTION_FEATURES,
-            __('Features', 'jbook-mosaic-themer'),
+            __('Features', 'jbook-mosaicbuilder-themer'),
             [$this, 'renderFeaturesSectionDescription'],
             self::PAGE_SLUG
         );
 
         add_settings_field(
             self::OPTION_THEMER_ENABLED,
-            __('Themer', 'jbook-mosaic-themer'),
+            __('Themer', 'jbook-mosaicbuilder-themer'),
             [$this, 'renderThemerField'],
             self::PAGE_SLUG,
             self::SECTION_FEATURES,
@@ -119,7 +119,7 @@ final class SettingsPage
 
         add_settings_field(
             self::OPTION_BREAKPOINT_ICONS_ENABLED,
-            __('Breakpoint Icons', 'jbook-mosaic-themer'),
+            __('Breakpoint Icons', 'jbook-mosaicbuilder-themer'),
             [$this, 'renderBreakpointIconsField'],
             self::PAGE_SLUG,
             self::SECTION_FEATURES,
@@ -139,7 +139,7 @@ final class SettingsPage
         $settingsLink = sprintf(
             '<a href="%s">%s</a>',
             esc_url($settingsUrl),
-            esc_html__('Settings', 'jbook-mosaic-themer')
+            esc_html__('Settings', 'jbook-mosaicbuilder-themer')
         );
 
         array_unshift($links, $settingsLink);
@@ -278,7 +278,7 @@ CSS;
                     <?php
                     settings_fields(self::OPTION_GROUP);
                     do_settings_sections(self::PAGE_SLUG);
-                    submit_button(__('Save Changes', 'jbook-mosaic-themer'));
+                    submit_button(__('Save Changes', 'jbook-mosaicbuilder-themer'));
                     ?>
                 </form>
             </div>
@@ -292,13 +292,13 @@ CSS;
 
         printf(
             '<p>%s</p>',
-            esc_html__('Enable or disable JBook features for your WordPress site.', 'jbook-mosaic-themer')
+            esc_html__('Enable or disable JBook features for your WordPress site.', 'jbook-mosaicbuilder-themer')
         );
 
         if (!$isMosaicActive) {
             printf(
                 '<p class="description jbook-mosaic-inactive-note">%s</p>',
-                esc_html__('Note: MosaicBuilder (Mosaic Pro) is not currently active. Activate MosaicBuilder for editor enhancements to load.', 'jbook-mosaic-themer')
+                esc_html__('Note: MosaicBuilder (Mosaic Pro) is not currently active. Activate MosaicBuilder for editor enhancements to load.', 'jbook-mosaicbuilder-themer')
             );
         }
     }
@@ -308,8 +308,8 @@ CSS;
         $this->renderFeatureToggleField(
             self::OPTION_THEMER_ENABLED,
             $this->isThemerEnabled(),
-            __('Enable the Mosaic Themer feature', 'jbook-mosaic-themer'),
-            __('Loads the Color Variable Generator inside the MosaicBuilder Editor, REST configuration endpoint, and optional frontend CSS. Disabling turns off the Themer feature without deleting your saved color settings.', 'jbook-mosaic-themer')
+            __('Enable the MosaicBuilder Themer feature', 'jbook-mosaicbuilder-themer'),
+            __('Loads the Color Variable Generator inside the MosaicBuilder Editor, REST configuration endpoint, and optional frontend CSS. Disabling turns off the Themer feature without deleting your saved color settings.', 'jbook-mosaicbuilder-themer')
         );
     }
 
@@ -318,8 +318,8 @@ CSS;
         $this->renderFeatureToggleField(
             self::OPTION_BREAKPOINT_ICONS_ENABLED,
             $this->isBreakpointIconsEnabled(),
-            __('Enable quick-switch Breakpoint Icons', 'jbook-mosaic-themer'),
-            __('Shows individual breakpoint icon buttons to the left of the default Breakpoints button in the MosaicBuilder Editor top bar for one-click breakpoint switching.', 'jbook-mosaic-themer')
+            __('Enable quick-switch Breakpoint Icons', 'jbook-mosaicbuilder-themer'),
+            __('Shows individual breakpoint icon buttons to the left of the default Breakpoints button in the MosaicBuilder Editor top bar for one-click breakpoint switching.', 'jbook-mosaicbuilder-themer')
         );
     }
 
@@ -344,7 +344,7 @@ CSS;
                 <span class="jbook-switch-label"><?php echo esc_html($label); ?></span>
             </label>
             <span class="jbook-status-badge <?php echo $enabled ? 'is-enabled' : 'is-disabled'; ?>">
-                <?php echo esc_html($enabled ? __('Enabled', 'jbook-mosaic-themer') : __('Disabled', 'jbook-mosaic-themer')); ?>
+                <?php echo esc_html($enabled ? __('Enabled', 'jbook-mosaicbuilder-themer') : __('Disabled', 'jbook-mosaicbuilder-themer')); ?>
             </span>
         </div>
         <p class="description">

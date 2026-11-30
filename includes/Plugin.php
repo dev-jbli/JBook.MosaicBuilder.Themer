@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace JBook\MosaicThemer;
+namespace JBook\MosaicBuilder\Themer;
 
 if (!defined('ABSPATH')) {
     exit;
 }
 
 /**
- * Main plugin container and extensible feature registry for JBook.MosaicThemer.
+ * Main plugin container and extensible feature registry for JBook.MosaicBuilder.Themer.
  */
 final class Plugin
 {
@@ -68,32 +68,32 @@ final class Plugin
         }
 
         /**
-         * Filters registered JBook.MosaicThemer editor enhancement modules.
+         * Filters registered JBook.MosaicBuilder.Themer editor enhancement modules.
          *
          * @param array<string, array{id: string, title: string, enabled: bool}> $modules
          */
-        return apply_filters('jbook_mosaic_themer_modules', $modules);
+        return apply_filters('jbook_mosaicbuilder_themer_modules', $modules);
     }
 
     public function isThemerEnabled(): bool
     {
         /**
-         * Filters whether the JBook.MosaicThemer Color Variable Generator feature is enabled.
+         * Filters whether the JBook.MosaicBuilder.Themer Color Variable Generator feature is enabled.
          *
          * @param bool $enabled Whether the themer feature is enabled.
          */
-        return (bool) apply_filters('jbook_mosaic_themer_enabled', $this->settingsPage->isThemerEnabled());
+        return (bool) apply_filters('jbook_mosaicbuilder_themer_enabled', $this->settingsPage->isThemerEnabled());
     }
 
     public function isBreakpointIconsEnabled(): bool
     {
         /**
-         * Filters whether the JBook.MosaicThemer Breakpoint Icons feature is enabled.
+         * Filters whether the JBook.MosaicBuilder.Themer Breakpoint Icons feature is enabled.
          *
          * @param bool $enabled Whether the breakpoint icons feature is enabled.
          */
         return (bool) apply_filters(
-            'jbook_mosaic_themer_breakpoint_icons_enabled',
+            'jbook_mosaicbuilder_themer_breakpoint_icons_enabled',
             $this->settingsPage->isBreakpointIconsEnabled()
         );
     }
@@ -145,8 +145,8 @@ final class Plugin
 
         printf(
             '<div class="notice notice-warning"><p><strong>%s</strong>: %s</p></div>',
-            esc_html__('JBook.MosaicThemer', 'jbook-mosaic-themer'),
-            esc_html__('MosaicBuilder (Mosaic Pro) must be installed and active for editor enhancements to load.', 'jbook-mosaic-themer')
+            esc_html__('JBook.MosaicBuilder.Themer', 'jbook-mosaicbuilder-themer'),
+            esc_html__('MosaicBuilder (Mosaic Pro) must be installed and active for editor enhancements to load.', 'jbook-mosaicbuilder-themer')
         );
     }
 }

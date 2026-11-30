@@ -1,7 +1,7 @@
 import type { ColorGeneratorConfig } from '../types';
 import { createDefaultConfig } from '../defaults';
 
-const LOCAL_STORAGE_KEY = 'jbook_mosaic_themer_color_config_v1';
+const LOCAL_STORAGE_KEY = 'jbook_mosaicbuilder_themer_color_config_v1';
 
 interface LocalizedPluginConfig {
   version?: string;
@@ -18,7 +18,7 @@ interface LocalizedPluginConfig {
 
 declare global {
   interface Window {
-    jbookMosaicThemerConfig?: LocalizedPluginConfig;
+    jbookMosaicBuilderThemerConfig?: LocalizedPluginConfig;
   }
 }
 
@@ -58,7 +58,7 @@ function mergeWithDefaults(raw: Partial<ColorGeneratorConfig> | null | undefined
  */
 export function loadInitialColorConfig(): ColorGeneratorConfig {
   if (typeof window !== 'undefined') {
-    const wpSaved = window.jbookMosaicThemerConfig?.savedState;
+    const wpSaved = window.jbookMosaicBuilderThemerConfig?.savedState;
     if (wpSaved?.config) {
       return mergeWithDefaults({
         ...wpSaved.config,
@@ -96,7 +96,7 @@ export async function persistColorConfig(
       // Non-fatal
     }
 
-    const wpConfig = window.jbookMosaicThemerConfig;
+    const wpConfig = window.jbookMosaicBuilderThemerConfig;
     if (wpConfig?.restUrl && wpConfig?.nonce) {
       try {
         const res = await fetch(wpConfig.restUrl, {

@@ -1,4 +1,4 @@
-import type { MosaicThemerFeature } from '../registry';
+import type { MosaicBuilderThemerFeature } from '../registry';
 import {
   discoverBreakpointsManager,
   getOrderedBreakpoints,
@@ -339,7 +339,7 @@ export function mountBreakpointIcons(options: MountBreakpointIconsOptions = {}):
   };
 }
 
-export const breakpointIconsFeature: MosaicThemerFeature = {
+export const breakpointIconsFeature: MosaicBuilderThemerFeature = {
   id: 'breakpoint-icons',
   title: 'Breakpoint Icons',
   mount() {

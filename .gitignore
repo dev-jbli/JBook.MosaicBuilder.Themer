@@ -7,6 +7,9 @@ dist/
 coverage/
 .vite/
 
+# Local scripts
+scripts/
+
 # Local MCP / AI / IDE configuration
 .mcp.json
 .mcp.local.json
