@@ -14,6 +14,7 @@ import {
 } from './colorMath';
 import {
   buildCssVarName,
+  buildThemeClassName,
   buildUtilityClassName,
   formatMosaicDisplayName,
   slugifyToken,
@@ -295,20 +296,42 @@ export function generateColorCssBundle(config: ColorGeneratorConfig): GeneratedC
   }
 
   // 2. Dark Mode Overrides
-  if (darkVariants.length > 0) {
+  const emitDarkModeCss = darkVariants.length > 0 && config.darkModeStrategy !== 'mosaic';
+  if (emitDarkModeCss) {
     const darkLines = darkVariants.map((v) => `  ${v.cssVarName}: ${v.darkValue};`);
+    const indented = darkVariants.map((v) => `    ${v.cssVarName}: ${v.darkValue};`);
+    const darkThemeSelector = `.${buildThemeClassName(config.classPrefix, 'dark')}`;
+    const lightThemeSelector = `.${buildThemeClassName(config.classPrefix, 'light')}`;
 
-    if (config.darkModeStrategy === 'class' || config.darkModeStrategy === 'both') {
-      varBlocks.push(`.cf-theme-dark {\n${darkLines.join('\n')}\n}`);
-      varsOnlyRuleCount += 1;
-    }
-
-    if (config.darkModeStrategy === 'media' || config.darkModeStrategy === 'both') {
-      const indented = darkVariants.map((v) => `    ${v.cssVarName}: ${v.darkValue};`);
-      varBlocks.push(
-        `@media (prefers-color-scheme: dark) {\n  :root:not(.cf-theme-light) {\n${indented.join('\n')}\n  }\n}`
-      );
-      varsOnlyRuleCount += 1;
+    switch (config.darkModeStrategy) {
+      case 'class':
+        varBlocks.push(`${darkThemeSelector} {\n${darkLines.join('\n')}\n}`);
+        varsOnlyRuleCount += 1;
+        break;
+      case 'media':
+        varBlocks.push(
+          `@media (prefers-color-scheme: dark) {\n  :root {\n${indented.join('\n')}\n  }\n}`
+        );
+        varsOnlyRuleCount += 1;
+        break;
+      case 'both':
+        varBlocks.push(`${darkThemeSelector} {\n${darkLines.join('\n')}\n}`);
+        varBlocks.push(
+          `@media (prefers-color-scheme: dark) {\n  :root:not(${lightThemeSelector}) {\n${indented.join('\n')}\n  }\n}`
+        );
+        varsOnlyRuleCount += 2;
+        break;
+      case 'data-theme':
+        varBlocks.push(`[data-theme="dark"] {\n${darkLines.join('\n')}\n}`);
+        varsOnlyRuleCount += 1;
+        break;
+      case 'data-theme-media':
+        varBlocks.push(`[data-theme="dark"] {\n${darkLines.join('\n')}\n}`);
+        varBlocks.push(
+          `@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light"]) {\n${indented.join('\n')}\n  }\n}`
+        );
+        varsOnlyRuleCount += 2;
+        break;
     }
   }
 
@@ -335,7 +358,7 @@ export function generateColorCssBundle(config: ColorGeneratorConfig): GeneratedC
     varsOnlyMinifiedCss,
     metadata: {
       variableCount: variants.length,
-      darkVariableCount: darkVariants.length,
+      darkVariableCount: emitDarkModeCss ? darkVariants.length : 0,
       fullRuleCount: varsOnlyRuleCount + utilityRules.length,
       varsOnlyRuleCount,
       fullRawBytes: getUtf8ByteLength(fullReadableCss),

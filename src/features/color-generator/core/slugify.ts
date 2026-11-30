@@ -21,7 +21,7 @@ export function slugifyToken(raw: string): string {
 
 /**
  * Normalizes an optional global variable or class prefix.
- * Preserves trailing hyphen semantics (e.g., "cf" -> "cf-", "cf-" -> "cf-", "" -> "").
+ * Preserves trailing hyphen semantics (e.g., "site" -> "site-", "site-" -> "site-", "" -> "").
  */
 export function normalizePrefix(raw: string): string {
   const cleaned = raw
@@ -36,7 +36,7 @@ export function normalizePrefix(raw: string): string {
 }
 
 /**
- * Formats a normalized CSS custom property name, e.g. "--primary" or "--cf-primary-d-1".
+ * Formats a normalized CSS custom property name, e.g. "--primary" or "--site-primary-d-1".
  */
 export function buildCssVarName(variablePrefix: string, tokenSlug: string, suffix = ''): string {
   const prefix = normalizePrefix(variablePrefix);
@@ -46,7 +46,7 @@ export function buildCssVarName(variablePrefix: string, tokenSlug: string, suffi
 }
 
 /**
- * Formats a utility class selector without the leading dot, e.g. "bg-primary-d-1" or "cf-bg-primary".
+ * Formats a utility class selector without the leading dot, e.g. "bg-primary-d-1" or "site-bg-primary".
  */
 export function buildUtilityClassName(
   classPrefix: string,
@@ -55,6 +55,17 @@ export function buildUtilityClassName(
 ): string {
   const prefix = normalizePrefix(classPrefix);
   return `${prefix}${utilityType}-${classSuffix}`;
+}
+
+/**
+ * Formats a theme mode class selector without the leading dot, e.g. "theme-dark" or "site-theme-dark".
+ */
+export function buildThemeClassName(
+  classPrefix: string,
+  mode: 'dark' | 'light'
+): string {
+  const prefix = normalizePrefix(classPrefix);
+  return `${prefix}theme-${mode}`;
 }
 
 /**

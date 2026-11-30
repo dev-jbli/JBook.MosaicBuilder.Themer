@@ -164,10 +164,11 @@ export function createDefaultConfig(): ColorGeneratorConfig {
   return {
     variablePrefix: '',
     classPrefix: '',
-    darkModeStrategy: 'both',
+    darkModeStrategy: 'mosaic',
     syncDarkModeToMosaic: true,
     conflictStrategy: 'update',
     enqueueFrontendCss: false,
     groups: createStarterGroups(),
+    deletedColors: [],
   };
 }

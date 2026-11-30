@@ -15,13 +15,20 @@ import { createDefaultConfig, createId, createToken } from '../defaults';
 import {
   DEFAULT_DELETION_CHOICE,
   analyzePendingDeletions,
+  buildThemeClassName,
   collectGroupCssVarNames,
   computeRemovedCssVarNames,
   doesGroupMatchExistingMosaic,
   doesTokenMatchExistingMosaic,
   generateColorCssBundle,
   getAllPossibleTokenCssVarNames,
+  reconcilePendingDeletionsOnRestore,
+  recordDeletedColor,
+  recordDeletedGroupColors,
+  removeDeletedColorRecord,
   resolveSyncDeletionPayload,
+  restoreAllDeletedColorsToConfig,
+  restoreDeletedColorToConfig,
   slugifyToken,
 } from '../core';
 import {
@@ -29,6 +36,7 @@ import {
   syncGeneratedVariablesToMosaic,
 } from '../bridge/mosaicBridge';
 import { loadInitialColorConfig, persistColorConfig } from '../bridge/wpStorage';
+import { DeletedColorsPanel } from './DeletedColorsPanel';
 import { DeletionConfirmDialog } from './DeletionConfirmDialog';
 import { ExistingVariablesPanel } from './ExistingVariablesPanel';
 import { GroupSidebar } from './GroupSidebar';
@@ -101,7 +109,7 @@ export const ColorGeneratorDialog: React.FC<ColorGeneratorDialogProps> = ({ open
   const [snapshot, setSnapshot] = useState<ExistingMosaicCollectionSnapshot>(() =>
     readExistingMosaicSnapshot()
   );
-  const [activeTab, setActiveTab] = useState<'generator' | 'existing'>('generator');
+  const [activeTab, setActiveTab] = useState<'generator' | 'existing' | 'deleted'>('generator');
   const [pendingDeletedGroups, setPendingDeletedGroups] = useState<PendingDeletedGroup[]>([]);
   const [pendingDeletedTokens, setPendingDeletedTokens] = useState<PendingDeletedToken[]>([]);
   const [showDeletionDialog, setShowDeletionDialog] = useState<boolean>(false);
@@ -118,8 +126,12 @@ export const ColorGeneratorDialog: React.FC<ColorGeneratorDialogProps> = ({ open
     new Set(config.groups.flatMap((g) => g.tokens.map((t) => t.id)))
   );
   const [syncNotice, setSyncNotice] = useState<{
-    type: 'success' | 'error';
+    type: 'success' | 'error' | 'info';
     message: string;
+    action?:
+      | { kind: 'restore-record'; label: string; recordId: string }
+      | { kind: 'restore-records'; label: string; recordIds: string[] }
+      | { kind: 'open-deleted'; label: string };
   } | null>(null);
 
   const syncKnownIdsFromConfig = useCallback((cfg: ColorGeneratorConfig) => {
@@ -171,6 +183,29 @@ export const ColorGeneratorDialog: React.FC<ColorGeneratorDialogProps> = ({ open
     () => computeRemovedCssVarNames(config, bundle.variants),
     [config, bundle.variants]
   );
+
+  const deletedColors = config.deletedColors ?? [];
+
+  const pendingDeletedTokenIds = useMemo(() => {
+    const ids = new Set<string>(pendingDeletedTokens.map((t) => t.tokenId));
+    if (pendingDeletedGroups.length > 0 && deletedColors.length > 0) {
+      const groupCssSet = new Set(
+        pendingDeletedGroups.flatMap((g) => g.cssVarNames.map((n) => n.trim().toLowerCase()))
+      );
+      const groupNames = new Set(
+        pendingDeletedGroups.map((g) => g.name.trim().toLowerCase()).filter(Boolean)
+      );
+      for (const rec of deletedColors) {
+        if (groupNames.has(rec.groupName.trim().toLowerCase())) {
+          const candidates = getAllPossibleTokenCssVarNames(config.variablePrefix, rec.token.name);
+          if (candidates.some((c) => groupCssSet.has(c.trim().toLowerCase()))) {
+            ids.add(rec.token.id);
+          }
+        }
+      }
+    }
+    return ids;
+  }, [pendingDeletedTokens, pendingDeletedGroups, deletedColors, config.variablePrefix]);
 
   const deletionAnalysis = useMemo(
     () =>
@@ -277,45 +312,67 @@ export const ColorGeneratorDialog: React.FC<ColorGeneratorDialogProps> = ({ open
 
   const handleDeleteGroup = (groupId: string) => {
     const groupToDelete = config.groups.find((g) => g.id === groupId);
-    if (groupToDelete) {
-      const absorbedTokens = pendingDeletedTokens.filter((t) => t.groupId === groupId);
-      const cssVarNames = collectGroupCssVarNames(
-        config.variablePrefix,
-        groupToDelete,
-        absorbedTokens.flatMap((t) => t.cssVarNames)
-      );
+    if (!groupToDelete) return;
 
-      const shouldTrackDeletion =
-        knownGroupIdsRef.current.has(groupToDelete.id) ||
-        Boolean(groupToDelete.mosaicGroupId) ||
-        absorbedTokens.length > 0 ||
-        doesGroupMatchExistingMosaic(groupToDelete, cssVarNames, snapshot);
+    const absorbedTokens = pendingDeletedTokens.filter((t) => t.groupId === groupId);
+    const cssVarNames = collectGroupCssVarNames(
+      config.variablePrefix,
+      groupToDelete,
+      absorbedTokens.flatMap((t) => t.cssVarNames)
+    );
 
-      if (shouldTrackDeletion) {
-        setPendingDeletedGroups((prev) => [
-          ...prev,
-          {
-            mosaicGroupId: groupToDelete.mosaicGroupId,
-            name: groupToDelete.name,
-            cssVarNames,
-          },
-        ]);
-      }
+    const shouldTrackDeletion =
+      knownGroupIdsRef.current.has(groupToDelete.id) ||
+      Boolean(groupToDelete.mosaicGroupId) ||
+      absorbedTokens.length > 0 ||
+      doesGroupMatchExistingMosaic(groupToDelete, cssVarNames, snapshot);
 
-      if (absorbedTokens.length > 0) {
-        setPendingDeletedTokens((prev) => prev.filter((t) => t.groupId !== groupId));
-      }
+    if (shouldTrackDeletion) {
+      setPendingDeletedGroups((prev) => [
+        ...prev,
+        {
+          mosaicGroupId: groupToDelete.mosaicGroupId,
+          name: groupToDelete.name,
+          cssVarNames,
+        },
+      ]);
     }
 
-    setConfig((prev) => {
-      const nextGroups = prev.groups.filter((g) => g.id !== groupId);
-      if (selectedGroupId === groupId) {
-        const fallback = nextGroups[0];
-        setSelectedGroupId(fallback?.id ?? '');
-        setSelectedTokenId(fallback?.tokens[0]?.id ?? '');
-      }
-      return { ...prev, groups: nextGroups };
-    });
+    if (absorbedTokens.length > 0) {
+      setPendingDeletedTokens((prev) => prev.filter((t) => t.groupId !== groupId));
+    }
+
+    const nextDeletedColors = recordDeletedGroupColors(config.deletedColors, groupToDelete);
+    const createdRecordIds = nextDeletedColors
+      .slice(0, groupToDelete.tokens.length)
+      .map((r) => r.id);
+
+    const nextGroups = config.groups.filter((g) => g.id !== groupId);
+    if (selectedGroupId === groupId) {
+      const fallback = nextGroups[0];
+      setSelectedGroupId(fallback?.id ?? '');
+      setSelectedTokenId(fallback?.tokens[0]?.id ?? '');
+    }
+
+    setConfig((prev) => ({
+      ...prev,
+      groups: prev.groups.filter((g) => g.id !== groupId),
+      deletedColors: nextDeletedColors,
+    }));
+
+    if (createdRecordIds.length > 0) {
+      setSyncNotice({
+        type: 'info',
+        message: `Deleted group "${groupToDelete.name}" (${createdRecordIds.length} color${
+          createdRecordIds.length === 1 ? '' : 's'
+        }).`,
+        action: {
+          kind: 'restore-records',
+          label: 'Restore',
+          recordIds: createdRecordIds,
+        },
+      });
+    }
   };
 
   const handleAddToken = (groupId: string) => {
@@ -351,40 +408,204 @@ export const ColorGeneratorDialog: React.FC<ColorGeneratorDialogProps> = ({ open
 
   const handleDeleteToken = (groupId: string, tokenId: string) => {
     const group = config.groups.find((g) => g.id === groupId);
-    const tokenToDelete = group?.tokens.find((t) => t.id === tokenId);
-    if (group && tokenToDelete) {
-      const candidates = getAllPossibleTokenCssVarNames(
-        config.variablePrefix,
-        tokenToDelete.name
-      );
-      const shouldTrackDeletion =
-        knownTokenIdsRef.current.has(tokenToDelete.id) ||
-        doesTokenMatchExistingMosaic(candidates, snapshot);
+    const tokenIndex = group?.tokens.findIndex((t) => t.id === tokenId) ?? -1;
+    const tokenToDelete = tokenIndex >= 0 ? group?.tokens[tokenIndex] : undefined;
+    if (!group || !tokenToDelete) return;
 
-      if (shouldTrackDeletion) {
-        setPendingDeletedTokens((prev) => [
-          ...prev,
-          {
-            groupId: group.id,
-            groupName: group.name,
-            tokenId: tokenToDelete.id,
-            name: tokenToDelete.name,
-            cssVarNames: candidates,
-          },
-        ]);
+    const candidates = getAllPossibleTokenCssVarNames(
+      config.variablePrefix,
+      tokenToDelete.name
+    );
+    const shouldTrackDeletion =
+      knownTokenIdsRef.current.has(tokenToDelete.id) ||
+      doesTokenMatchExistingMosaic(candidates, snapshot);
+
+    if (shouldTrackDeletion) {
+      setPendingDeletedTokens((prev) => [
+        ...prev,
+        {
+          groupId: group.id,
+          groupName: group.name,
+          tokenId: tokenToDelete.id,
+          name: tokenToDelete.name,
+          cssVarNames: candidates,
+        },
+      ]);
+    }
+
+    const nextDeletedColors = recordDeletedColor(
+      config.deletedColors,
+      group,
+      tokenToDelete,
+      tokenIndex
+    );
+    const createdRecordId = nextDeletedColors[0]?.id;
+
+    const nextGroups = config.groups.map((g) =>
+      g.id === groupId ? { ...g, tokens: g.tokens.filter((t) => t.id !== tokenId) } : g
+    );
+    if (selectedTokenId === tokenId) {
+      const updatedGroup = nextGroups.find((g) => g.id === groupId);
+      setSelectedTokenId(updatedGroup?.tokens[0]?.id ?? '');
+    }
+
+    setConfig((prev) => ({
+      ...prev,
+      groups: prev.groups.map((g) =>
+        g.id === groupId ? { ...g, tokens: g.tokens.filter((t) => t.id !== tokenId) } : g
+      ),
+      deletedColors: nextDeletedColors,
+    }));
+
+    if (createdRecordId) {
+      setSyncNotice({
+        type: 'info',
+        message: `Deleted color "${tokenToDelete.name}" from ${group.name}.`,
+        action: {
+          kind: 'restore-record',
+          label: 'Restore',
+          recordId: createdRecordId,
+        },
+      });
+    }
+  };
+
+  const handleRestoreDeletedColor = (recordId: string) => {
+    const restored = restoreDeletedColorToConfig(config, recordId);
+    if (!restored) return;
+
+    const reconciled = reconcilePendingDeletionsOnRestore({
+      variablePrefix: config.variablePrefix,
+      restoredRecords: [restored.restoredRecord],
+      remainingDeletedColors: restored.config.deletedColors ?? [],
+      pendingDeletedGroups,
+      pendingDeletedTokens,
+    });
+
+    setConfig(restored.config);
+    setPendingDeletedGroups(reconciled.pendingDeletedGroups);
+    setPendingDeletedTokens(reconciled.pendingDeletedTokens);
+    if (
+      reconciled.pendingDeletedGroups.length === 0 &&
+      reconciled.pendingDeletedTokens.length === 0
+    ) {
+      setShowDeletionDialog(false);
+    }
+    setSelectedGroupId(restored.restoredGroupId);
+    setSelectedTokenId(restored.restoredTokenId);
+    setActiveTab('generator');
+    setSyncNotice({
+      type: 'success',
+      message: `Restored "${restored.restoredRecord.token.name}" to ${restored.restoredGroupName}.`,
+    });
+  };
+
+  const handleRestoreDeletedRecords = (recordIds: string[]) => {
+    if (recordIds.length === 0) return;
+
+    let currentConfig = config;
+    const restoredRecords = [];
+    let lastGroupId: string | null = null;
+    let lastGroupName: string | null = null;
+    let lastTokenId: string | null = null;
+
+    for (const id of [...recordIds].reverse()) {
+      const res = restoreDeletedColorToConfig(currentConfig, id);
+      if (res) {
+        currentConfig = res.config;
+        restoredRecords.push(res.restoredRecord);
+        lastGroupId = res.restoredGroupId;
+        lastGroupName = res.restoredGroupName;
+        lastTokenId = res.restoredTokenId;
       }
     }
 
-    setConfig((prev) => {
-      const nextGroups = prev.groups.map((g) =>
-        g.id === groupId ? { ...g, tokens: g.tokens.filter((t) => t.id !== tokenId) } : g
-      );
-      if (selectedTokenId === tokenId) {
-        const updatedGroup = nextGroups.find((g) => g.id === groupId);
-        setSelectedTokenId(updatedGroup?.tokens[0]?.id ?? '');
-      }
-      return { ...prev, groups: nextGroups };
+    if (restoredRecords.length === 0) return;
+
+    const reconciled = reconcilePendingDeletionsOnRestore({
+      variablePrefix: config.variablePrefix,
+      restoredRecords,
+      remainingDeletedColors: currentConfig.deletedColors ?? [],
+      pendingDeletedGroups,
+      pendingDeletedTokens,
     });
+
+    setConfig(currentConfig);
+    setPendingDeletedGroups(reconciled.pendingDeletedGroups);
+    setPendingDeletedTokens(reconciled.pendingDeletedTokens);
+    if (
+      reconciled.pendingDeletedGroups.length === 0 &&
+      reconciled.pendingDeletedTokens.length === 0
+    ) {
+      setShowDeletionDialog(false);
+    }
+    if (lastGroupId) setSelectedGroupId(lastGroupId);
+    if (lastTokenId) setSelectedTokenId(lastTokenId);
+    setActiveTab('generator');
+    setSyncNotice({
+      type: 'success',
+      message:
+        restoredRecords.length === 1
+          ? `Restored "${restoredRecords[0].token.name}" to ${lastGroupName ?? restoredRecords[0].groupName}.`
+          : `Restored ${restoredRecords.length} colors to ${lastGroupName ?? 'Color Generator'}.`,
+    });
+  };
+
+  const handleRestoreAllDeletedColors = () => {
+    const result = restoreAllDeletedColorsToConfig(config);
+    if (result.restoredCount === 0) return;
+
+    const reconciled = reconcilePendingDeletionsOnRestore({
+      variablePrefix: config.variablePrefix,
+      restoredRecords: result.restoredRecords,
+      remainingDeletedColors: result.config.deletedColors ?? [],
+      pendingDeletedGroups,
+      pendingDeletedTokens,
+    });
+
+    setConfig(result.config);
+    setPendingDeletedGroups(reconciled.pendingDeletedGroups);
+    setPendingDeletedTokens(reconciled.pendingDeletedTokens);
+    if (
+      reconciled.pendingDeletedGroups.length === 0 &&
+      reconciled.pendingDeletedTokens.length === 0
+    ) {
+      setShowDeletionDialog(false);
+    }
+    if (result.lastRestoredGroupId) setSelectedGroupId(result.lastRestoredGroupId);
+    if (result.lastRestoredTokenId) setSelectedTokenId(result.lastRestoredTokenId);
+    setActiveTab('generator');
+    setSyncNotice({
+      type: 'success',
+      message: `Restored ${result.restoredCount} deleted color${result.restoredCount === 1 ? '' : 's'}.`,
+    });
+  };
+
+  const handleRemoveDeletedRecord = (recordId: string) => {
+    setConfig((prev) => ({
+      ...prev,
+      deletedColors: removeDeletedColorRecord(prev.deletedColors, recordId),
+    }));
+  };
+
+  const handleClearDeletedHistory = () => {
+    setConfig((prev) => ({
+      ...prev,
+      deletedColors: [],
+    }));
+  };
+
+  const handleNoticeAction = () => {
+    const action = syncNotice?.action;
+    if (!action) return;
+    if (action.kind === 'restore-record') {
+      handleRestoreDeletedColor(action.recordId);
+    } else if (action.kind === 'restore-records') {
+      handleRestoreDeletedRecords(action.recordIds);
+    } else if (action.kind === 'open-deleted') {
+      setActiveTab('deleted');
+      setSyncNotice(null);
+    }
   };
 
   const handleChangeToken = (updated: ColorToken) => {
@@ -452,6 +673,7 @@ export const ColorGeneratorDialog: React.FC<ColorGeneratorDialogProps> = ({ open
     setPendingDeletedTokens([]);
     setShowDeletionDialog(false);
     setDeletionChoice(DEFAULT_DELETION_CHOICE);
+    setSyncNotice(null);
     syncKnownIdsFromConfig(defaults);
     setSelectedGroupId(defaults.groups[0]?.id ?? '');
     setSelectedTokenId(defaults.groups[0]?.tokens[0]?.id ?? '');
@@ -723,7 +945,7 @@ export const ColorGeneratorDialog: React.FC<ColorGeneratorDialogProps> = ({ open
                 Color Variable Generator
               </h2>
               <span className="jmt-dialog-subtitle">
-                JBook.MosaicBuilder.Themer · Core Framework Color System
+                JBook.MosaicBuilder.Themer · Theme Color System
               </span>
             </div>
           </div>
@@ -785,6 +1007,22 @@ export const ColorGeneratorDialog: React.FC<ColorGeneratorDialogProps> = ({ open
             <span>Existing Colors</span>
             <span className="jmt-tab-count">{snapshot.variables.length}</span>
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'deleted'}
+            className={`jmt-tab-btn ${activeTab === 'deleted' ? 'is-active' : ''}`}
+            onClick={() => setActiveTab('deleted')}
+          >
+            <span>Deleted Colors</span>
+            <span
+              className={`jmt-tab-count ${
+                deletedColors.length > 0 && activeTab !== 'deleted' ? 'jmt-tab-count--warn' : ''
+              }`}
+            >
+              {deletedColors.length}
+            </span>
+          </button>
         </nav>
 
         {activeTab === 'generator' ? (
@@ -817,7 +1055,10 @@ export const ColorGeneratorDialog: React.FC<ColorGeneratorDialogProps> = ({ open
                 />
               </label>
 
-              <label className="jmt-global-field">
+              <label
+                className="jmt-global-field"
+                title="MosaicBuilder switches Light/Dark natively via Collection Modes (Style panel, custom prefers-color-scheme breakpoints, or Interactions). Choose an option here if you also want optional frontend Dark Mode CSS emitted."
+              >
                 <span>Dark Mode CSS</span>
                 <select
                   className="jmt-select jmt-select--sm"
@@ -829,9 +1070,14 @@ export const ColorGeneratorDialog: React.FC<ColorGeneratorDialogProps> = ({ open
                     }))
                   }
                 >
-                  <option value="class">.cf-theme-dark class</option>
-                  <option value="media">@media (prefers-color-scheme: dark)</option>
-                  <option value="both">Both (.cf-theme-dark + media)</option>
+                  <option value="mosaic">Mosaic Modes only (no extra CSS)</option>
+                  <option value="media">System (@media prefers-color-scheme)</option>
+                  <option value="data-theme">Attribute ([data-theme=&quot;dark&quot;])</option>
+                  <option value="data-theme-media">
+                    Attribute + System ([data-theme=&quot;dark&quot;] + @media)
+                  </option>
+                  <option value="class">{`Class (.${buildThemeClassName(config.classPrefix, 'dark')})`}</option>
+                  <option value="both">{`Class + System (.${buildThemeClassName(config.classPrefix, 'dark')} + @media)`}</option>
                 </select>
               </label>
 
@@ -889,6 +1135,7 @@ export const ColorGeneratorDialog: React.FC<ColorGeneratorDialogProps> = ({ open
                   variablePrefix={config.variablePrefix}
                   selectedGroupId={selectedGroup?.id ?? ''}
                   selectedTokenId={selectedToken?.id ?? ''}
+                  deletedCount={deletedColors.length}
                   onSelectToken={handleSelectToken}
                   onAddGroup={handleAddGroup}
                   onRenameGroup={handleRenameGroup}
@@ -897,6 +1144,7 @@ export const ColorGeneratorDialog: React.FC<ColorGeneratorDialogProps> = ({ open
                   onAddToken={handleAddToken}
                   onToggleToken={handleToggleToken}
                   onDeleteToken={handleDeleteToken}
+                  onOpenDeletedColors={() => setActiveTab('deleted')}
                 />
 
                 <TokenConfigEditor
@@ -917,7 +1165,7 @@ export const ColorGeneratorDialog: React.FC<ColorGeneratorDialogProps> = ({ open
               </div>
             </div>
           </>
-        ) : (
+        ) : activeTab === 'existing' ? (
           <div className="jmt-existing-tab-panel" role="tabpanel">
             <ExistingVariablesPanel
               snapshot={snapshot}
@@ -927,25 +1175,53 @@ export const ColorGeneratorDialog: React.FC<ColorGeneratorDialogProps> = ({ open
               onRefresh={refreshMosaicSnapshot}
             />
           </div>
+        ) : (
+          <div className="jmt-existing-tab-panel" role="tabpanel">
+            <DeletedColorsPanel
+              deletedColors={deletedColors}
+              activeGroups={config.groups}
+              variablePrefix={config.variablePrefix}
+              pendingTokenIds={pendingDeletedTokenIds}
+              onRestoreColor={handleRestoreDeletedColor}
+              onRestoreAll={handleRestoreAllDeletedColors}
+              onRemoveRecord={handleRemoveDeletedRecord}
+              onClearHistory={handleClearDeletedHistory}
+            />
+          </div>
         )}
 
         {/* Sync Feedback Banner */}
         {syncNotice && (
           <div
             className={`jmt-notice ${
-              syncNotice.type === 'success' ? 'jmt-notice--success' : 'jmt-notice--error'
+              syncNotice.type === 'success'
+                ? 'jmt-notice--success'
+                : syncNotice.type === 'info'
+                  ? 'jmt-notice--info'
+                  : 'jmt-notice--error'
             }`}
             role="status"
           >
             <span>{syncNotice.message}</span>
-            <button
-              type="button"
-              className="jmt-icon-btn"
-              aria-label="Dismiss message"
-              onClick={() => setSyncNotice(null)}
-            >
-              ×
-            </button>
+            <div className="jmt-notice-actions">
+              {syncNotice.action && (
+                <button
+                  type="button"
+                  className="jmt-btn jmt-btn--secondary jmt-btn--xs"
+                  onClick={handleNoticeAction}
+                >
+                  ↺ {syncNotice.action.label}
+                </button>
+              )}
+              <button
+                type="button"
+                className="jmt-icon-btn"
+                aria-label="Dismiss message"
+                onClick={() => setSyncNotice(null)}
+              >
+                ×
+              </button>
+            </div>
           </div>
         )}
 
@@ -982,23 +1258,27 @@ export const ColorGeneratorDialog: React.FC<ColorGeneratorDialogProps> = ({ open
             {pendingDeletedTokens.length > 0 && (
               <>
                 <span>·</span>
-                <span
-                  className="jmt-summary-update"
-                  title="You will be asked whether to retain or auto-delete existing Builder variables when applying"
+                <button
+                  type="button"
+                  className="jmt-summary-link jmt-summary-update"
+                  title="Click to view or restore deleted colors. You will be asked whether to retain or auto-delete existing Builder variables when applying."
+                  onClick={() => setActiveTab('deleted')}
                 >
                   {pendingDeletedTokens.length} color(s) deleted
-                </span>
+                </button>
               </>
             )}
             {pendingDeletedGroups.length > 0 && (
               <>
                 <span>·</span>
-                <span
-                  className="jmt-summary-update"
-                  title="You will be asked whether to retain or auto-delete existing Builder variables when applying"
+                <button
+                  type="button"
+                  className="jmt-summary-link jmt-summary-update"
+                  title="Click to view or restore deleted colors. You will be asked whether to retain or auto-delete existing Builder variables when applying."
+                  onClick={() => setActiveTab('deleted')}
                 >
                   {pendingDeletedGroups.length} group(s) deleted
-                </span>
+                </button>
               </>
             )}
           </div>
@@ -1031,7 +1311,12 @@ export const ColorGeneratorDialog: React.FC<ColorGeneratorDialogProps> = ({ open
           connectedToMosaic={snapshot.connected}
           choice={deletionChoice}
           isApplying={isGenerating}
+          restorableCount={deletedColors.length}
           onChangeChoice={setDeletionChoice}
+          onOpenDeletedColors={() => {
+            setShowDeletionDialog(false);
+            setActiveTab('deleted');
+          }}
           onCancel={() => setShowDeletionDialog(false)}
           onConfirm={() => {
             void executeApplyVariables(deletionChoice);

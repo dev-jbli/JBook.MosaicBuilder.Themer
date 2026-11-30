@@ -7,6 +7,7 @@ interface GroupSidebarProps {
   variablePrefix: string;
   selectedGroupId: string;
   selectedTokenId: string;
+  deletedCount: number;
   onSelectToken: (groupId: string, tokenId: string) => void;
   onAddGroup: (name: string) => void;
   onRenameGroup: (groupId: string, name: string) => void;
@@ -15,6 +16,7 @@ interface GroupSidebarProps {
   onAddToken: (groupId: string) => void;
   onToggleToken: (groupId: string, tokenId: string, enabled: boolean) => void;
   onDeleteToken: (groupId: string, tokenId: string) => void;
+  onOpenDeletedColors: () => void;
 }
 
 export const GroupSidebar: React.FC<GroupSidebarProps> = ({
@@ -22,6 +24,7 @@ export const GroupSidebar: React.FC<GroupSidebarProps> = ({
   variablePrefix,
   selectedGroupId,
   selectedTokenId,
+  deletedCount,
   onSelectToken,
   onAddGroup,
   onRenameGroup,
@@ -30,6 +33,7 @@ export const GroupSidebar: React.FC<GroupSidebarProps> = ({
   onAddToken,
   onToggleToken,
   onDeleteToken,
+  onOpenDeletedColors,
 }) => {
   const [newGroupName, setNewGroupName] = useState('');
   const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
@@ -199,6 +203,20 @@ export const GroupSidebar: React.FC<GroupSidebarProps> = ({
           </div>
         ))}
       </div>
+
+      {deletedCount > 0 && (
+        <div className="jmt-restore-bar">
+          <button
+            type="button"
+            className="jmt-restore-bar-btn"
+            onClick={onOpenDeletedColors}
+            title="View and restore deleted colors"
+          >
+            <span>↺ Restore Deleted</span>
+            <span className="jmt-tab-count">{deletedCount}</span>
+          </button>
+        </div>
+      )}
 
       <form className="jmt-add-group-form" onSubmit={handleAddGroupSubmit}>
         <input

@@ -50,7 +50,7 @@ export const GeneratedCssCard: React.FC<GeneratedCssCardProps> = ({ bundle }) =>
   };
 
   const handleDownloadCss = () => {
-    const filename = formatMode === 'minified' ? 'core-colors.min.css' : 'core-colors.css';
+    const filename = formatMode === 'minified' ? 'theme-colors.min.css' : 'theme-colors.css';
     const blob = new Blob([activeCss], { type: 'text/css;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -128,7 +128,7 @@ export const GeneratedCssCard: React.FC<GeneratedCssCardProps> = ({ bundle }) =>
 
       <div className="jmt-css-toolbar">
         <span className="jmt-muted">
-          {formatMode === 'minified' ? 'core-colors.min.css' : 'core-colors.css'}
+          {formatMode === 'minified' ? 'theme-colors.min.css' : 'theme-colors.css'}
         </span>
         <div className="jmt-css-actions">
           <button type="button" className="jmt-btn jmt-btn--secondary jmt-btn--xs" onClick={handleCopyCss}>

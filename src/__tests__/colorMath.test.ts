@@ -10,6 +10,7 @@ import {
 } from '../features/color-generator/core/colorMath';
 import {
   buildCssVarName,
+  buildThemeClassName,
   buildUtilityClassName,
   slugifyToken,
 } from '../features/color-generator/core/slugify';
@@ -82,10 +83,14 @@ describe('colorMath & slugify', () => {
     expect(evalBlackOnWhite.bestTextColor).toBe('#ffffff');
   });
 
-  it('normalizes token slugs, CSS custom properties, and utility classes with prefixes', () => {
+  it('normalizes token slugs, CSS custom properties, theme classes, and utility classes with prefixes', () => {
     expect(slugifyToken('  Primary Accent!! ')).toBe('primary-accent');
     expect(buildCssVarName('', 'primary')).toBe('--primary');
-    expect(buildCssVarName('cf', 'primary', 'd-2')).toBe('--cf-primary-d-2');
-    expect(buildUtilityClassName('cf-', 'bg', 'primary-l-1')).toBe('cf-bg-primary-l-1');
+    expect(buildCssVarName('site', 'primary', 'd-2')).toBe('--site-primary-d-2');
+    expect(buildUtilityClassName('site-', 'bg', 'primary-l-1')).toBe('site-bg-primary-l-1');
+    expect(buildThemeClassName('', 'dark')).toBe('theme-dark');
+    expect(buildThemeClassName('', 'light')).toBe('theme-light');
+    expect(buildThemeClassName('site', 'dark')).toBe('site-theme-dark');
+    expect(buildThemeClassName('site-', 'light')).toBe('site-theme-light');
   });
 });

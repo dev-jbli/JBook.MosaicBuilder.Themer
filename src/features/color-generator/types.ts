@@ -1,6 +1,22 @@
 export type ColorOutputFormat = 'hsla' | 'hex' | 'rgb';
 
-export type DarkModeStrategy = 'class' | 'media' | 'both';
+export const DARK_MODE_STRATEGY_VALUES = [
+  'mosaic',
+  'media',
+  'data-theme',
+  'data-theme-media',
+  'class',
+  'both',
+] as const;
+
+export type DarkModeStrategy = (typeof DARK_MODE_STRATEGY_VALUES)[number];
+
+export function isDarkModeStrategy(value: unknown): value is DarkModeStrategy {
+  return (
+    typeof value === 'string' &&
+    (DARK_MODE_STRATEGY_VALUES as readonly string[]).includes(value)
+  );
+}
 
 export type ConflictStrategy = 'update' | 'skip';
 
@@ -52,6 +68,16 @@ export interface ColorGroup {
   tokens: ColorToken[];
 }
 
+export interface DeletedColorRecord {
+  id: string;
+  deletedAt: string;
+  groupId: string;
+  groupName: string;
+  mosaicGroupId?: string;
+  originalIndex?: number;
+  token: ColorToken;
+}
+
 export interface ColorGeneratorConfig {
   variablePrefix: string;
   classPrefix: string;
@@ -60,6 +86,7 @@ export interface ColorGeneratorConfig {
   conflictStrategy: ConflictStrategy;
   enqueueFrontendCss: boolean;
   groups: ColorGroup[];
+  deletedColors?: DeletedColorRecord[];
 }
 
 export type VariantKind = 'base' | 'shade' | 'tint' | 'transparent';

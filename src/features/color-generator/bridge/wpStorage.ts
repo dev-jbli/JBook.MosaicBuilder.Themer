@@ -1,5 +1,6 @@
-import type { ColorGeneratorConfig } from '../types';
+import { isDarkModeStrategy, type ColorGeneratorConfig } from '../types';
 import { createDefaultConfig } from '../defaults';
+import { sanitizeDeletedColorRecords } from '../core';
 
 const LOCAL_STORAGE_KEY = 'jbook_mosaicbuilder_themer_color_config_v1';
 
@@ -31,12 +32,9 @@ function mergeWithDefaults(raw: Partial<ColorGeneratorConfig> | null | undefined
   return {
     variablePrefix: typeof raw.variablePrefix === 'string' ? raw.variablePrefix : defaults.variablePrefix,
     classPrefix: typeof raw.classPrefix === 'string' ? raw.classPrefix : defaults.classPrefix,
-    darkModeStrategy:
-      raw.darkModeStrategy === 'class' ||
-      raw.darkModeStrategy === 'media' ||
-      raw.darkModeStrategy === 'both'
-        ? raw.darkModeStrategy
-        : defaults.darkModeStrategy,
+    darkModeStrategy: isDarkModeStrategy(raw.darkModeStrategy)
+      ? raw.darkModeStrategy
+      : defaults.darkModeStrategy,
     syncDarkModeToMosaic:
       typeof raw.syncDarkModeToMosaic === 'boolean'
         ? raw.syncDarkModeToMosaic
@@ -50,6 +48,7 @@ function mergeWithDefaults(raw: Partial<ColorGeneratorConfig> | null | undefined
         ? raw.enqueueFrontendCss
         : defaults.enqueueFrontendCss,
     groups: Array.isArray(raw.groups) && raw.groups.length > 0 ? raw.groups : defaults.groups,
+    deletedColors: sanitizeDeletedColorRecords(raw.deletedColors),
   };
 }
 

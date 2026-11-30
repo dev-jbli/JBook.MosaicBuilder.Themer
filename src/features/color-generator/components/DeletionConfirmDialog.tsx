@@ -8,7 +8,9 @@ interface DeletionConfirmDialogProps {
   connectedToMosaic: boolean;
   choice: DeletionHandlingChoice;
   isApplying: boolean;
+  restorableCount?: number;
   onChangeChoice: (choice: DeletionHandlingChoice) => void;
+  onOpenDeletedColors?: () => void;
   onCancel: () => void;
   onConfirm: () => void;
 }
@@ -19,7 +21,9 @@ export const DeletionConfirmDialog: React.FC<DeletionConfirmDialogProps> = ({
   connectedToMosaic,
   choice,
   isApplying,
+  restorableCount = 0,
   onChangeChoice,
+  onOpenDeletedColors,
   onCancel,
   onConfirm,
 }) => {
@@ -208,6 +212,16 @@ export const DeletionConfirmDialog: React.FC<DeletionConfirmDialogProps> = ({
         </div>
 
         <footer className="jmt-confirm-footer">
+          {restorableCount > 0 && onOpenDeletedColors && (
+            <button
+              type="button"
+              className="jmt-btn jmt-btn--ghost jmt-confirm-restore-btn"
+              disabled={isApplying}
+              onClick={onOpenDeletedColors}
+            >
+              ↺ Restore Deleted ({restorableCount})
+            </button>
+          )}
           <button
             type="button"
             className="jmt-btn jmt-btn--secondary"
