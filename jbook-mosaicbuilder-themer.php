@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       JBook.MosaicBuilder.Themer
- * Plugin URI:        https://github.com/dev-jbli/jbook.MosaicBuilder.Themer
+ * Plugin URI:        https://github.com/dev-jbli/JBook.MosaicBuilder.Themer
  * Description:       Enhancement suite for the MosaicBuilder Editor UI, featuring a Core Framework-inspired Color Variable Generator with live Mosaic style variable synchronization.
  * Version:           0.1.0
  * Requires at least: 6.5
