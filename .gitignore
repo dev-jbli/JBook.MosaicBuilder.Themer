@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+
+# Packaging & test outputs
+dist/
+*.zip
+coverage/
+.vite/
+
+# Local MCP / AI / IDE configuration
+.mcp.json
+.mcp.local.json
+.claude/
+.cursor/
+.vscode/
+.idea/
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.secret
+secrets.*
+credentials.json
+
+# OS & logs
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+*.swp
+*.swo
+*~

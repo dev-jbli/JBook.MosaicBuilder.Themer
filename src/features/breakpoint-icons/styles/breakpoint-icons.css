@@ -1,0 +1,45 @@
+/* Quick-switch Breakpoint Icons bar injected to the left of MosaicBuilder's default Breakpoints button */
+
+.jmt-breakpoint-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+:where(.jmt-breakpoint-icon-btn) {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  margin: 0;
+  padding: 0;
+}
+
+.jmt-breakpoint-icon-btn {
+  cursor: pointer;
+}
+
+.jmt-breakpoint-icon-btn:focus {
+  outline: 0;
+}
+
+.jmt-breakpoint-icon-btn svg {
+  display: block;
+  pointer-events: none;
+}
+
+/* Fallback active/hover styling when Mosaic's button classes are absent (e.g. standalone dev preview) */
+:where(.jmt-breakpoint-icon-btn:hover) {
+  background-color: var(--mosaic-ui-grey-200, #2b2d34);
+  color: var(--mosaic-ui-grey-1000, #ffffff);
+}
+
+:where(.jmt-breakpoint-icon-btn--active) {
+  background-color: var(--mosaic-ui-grey-300, #3a3d46);
+  color: var(--mosaic-ui-grey-1000, #ffffff);
+}
